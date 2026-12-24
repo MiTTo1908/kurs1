@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}403 Доступ запрещён — BizSchoolPro{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+    <div class="col-md-7 col-lg-6">
+        <div class="card shadow-sm border-danger text-center p-4 p-lg-5">
+            <div class="mb-3">
+                <i class="bi bi-shield-x text-danger" style="font-size: 3.5rem;"></i>
+            </div>
+            <h1 class="h2 fw-bold text-navy mb-2">403 — Доступ запрещён</h1>
+            <p class="text-muted mb-4">
+                {% if reason %}
+                    {{ reason }}
+                {% else %}
+                    Запрошенный материал закрыт политикой разграничения прав доступа (RBAC / Anti-IDOR) или защитой коммерческого контента DRM. Инцидент зафиксирован в журнале аудита <code>AuditLog</code>.
+                {% endif %}
+            </p>
+            <div class="d-flex justify-content-center flex-wrap gap-2">
+                <a href="{{ url_for('index') }}" class="btn btn-navy"><i class="bi bi-house me-1"></i>На главную</a>
+                {% if current_user.is_authenticated %}
+                <a href="{{ url_for('cabinet') }}" class="btn btn-outline-navy"><i class="bi bi-speedometer2 me-1"></i>В личный кабинет</a>
+                {% else %}
+                <a href="{{ url_for('login') }}" class="btn btn-gold"><i class="bi bi-box-arrow-in-right me-1"></i>Войти</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

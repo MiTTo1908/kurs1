@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}Модуль #{{ lecture.module_number }}: {{ lecture.title }} — BizSchoolPro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0 small">
+            <li class="breadcrumb-item"><a href="{{ url_for('lectures') }}" class="text-navy">Лекции</a></li>
+            <li class="breadcrumb-item">{{ course.code }}</li>
+            <li class="breadcrumb-item active" aria-current="page">Модуль #{{ lecture.module_number }}</li>
+        </ol>
+    </nav>
+    <a href="{{ url_for('lectures') }}" class="btn btn-outline-navy btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Назад к списку
+    </a>
+</div>
+
+<!-- Верхняя DRM-плашка -->
+<div class="card mb-3 border-warning">
+    <div class="card-body py-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                {% if hmac_valid %}
+                <span class="badge badge-hmac-ok px-3 py-2">
+                    <i class="bi bi-patch-check-fill me-1"></i>HMAC-SHA256 подтверждена
+                </span>
+                {% else %}
+                <span class="badge badge-hmac-fail px-3 py-2">
+                    <i class="bi bi-exclamation-octagon-fill me-1"></i>HMAC-SHA256 НАРУШЕНА
+                </span>
+                {% endif %}
+                <span class="badge-drm"><i class="bi bi-droplet-fill"></i>Watermark ID: <code>{{ watermark_token }}</code></span>
+                <span class="cipher-chip" title="Идентификатор активного токена JWT">JWT jti: {{ (jwt_jti or '—')[:16] }}</span>
+                <span class="cipher-chip"><i class="bi bi-hdd-slash me-1"></i>Cache-Control: no-store</span>
+                <span class="cipher-chip"><i class="bi bi-eye me-1"></i>Просмотров: {{ view_count }}</span>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url_for('download_lecture', lecture_id=lecture.id) }}" class="btn btn-outline-danger btn-sm">
+                    <i class="bi bi-file-earmark-lock me-1"></i>Попробовать скачать (DRM-проверка 403)
+                </a>
+                {% if current_user.role in ('worker', 'admin', 'owner') %}
+                <form method="post" action="{{ url_for('verify_lecture', lecture_id=lecture.id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-navy btn-sm">
+                        <i class="bi bi-shield-check me-1"></i>Проверить HMAC
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Динамическое предупреждение при попытке копирования / печати -->
+<div id="drm-alert" class="alert alert-danger d-none shadow-sm" role="alert">
+    <i class="bi bi-shield-exclamation me-2"></i>
+    <strong id="drm-alert-text">Действие заблокировано политикой DRM BizSchoolPro и зафиксировано в журнале аудита.</strong>
+</div>
+
+<!-- Уведомление при печати (показывается только в @media print) -->
+<div class="print-block-notice">
+    <i class="bi bi-printer-fill me-2"></i>
+    Печать и экспорт коммерческих материалов запрещены политикой ИБ BizSchoolPro (2026).
+    <div class="small mt-2">Пользователь: {{ current_user.username }} &bull; {{ current_user.student_code }} &bull; Watermark: {{ watermark_token }}</div>
+</div>
+
+<!-- Защищённый контейнер лекции с диагональными водяными знаками -->
+<article class="protected-lecture shadow-sm p-4 p-lg-5" id="protected-lecture">
+    <div class="watermark-overlay" aria-hidden="true">
+        {% for _ in range(18) %}
+        <span class="watermark-tile">{{ watermark_token }} &bull; {{ current_user.username }} &bull; {{ current_user.student_code }}</span>
+        {% endfor %}
+    </div>
+
+    <div class="position-relative" style="z-index: 2;">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3 pb-3 border-bottom">
+            <div>
+                <div class="small text-uppercase fw-semibold text-gold mb-1">{{ course.code }} &bull; {{ course.title }}</div>
+                <h1 class="h3 fw-bold text-navy mb-1">Модуль #{{ lecture.module_number }}: {{ lecture.title }}</h1>
+                {% if lecture.summary %}
+                <p class="text-muted mb-0">{{ lecture.summary }}</p>
+                {% endif %}
+            </div>
+            <div class="text-end small text-muted">
+                <div><i class="bi bi-clock me-1"></i>{{ lecture.duration_minutes }} мин</div>
+                <div><i class="bi bi-shield-lock me-1"></i>{{ lecture.material_classification }}</div>
+            </div>
+        </div>
+
+        <div class="lh-lg fs-6 text-dark" style="white-space: pre-line;">{{ protected_content }}</div>
+
+        <div class="mt-4 pt-3 border-top d-flex flex-wrap justify-content-between small text-muted">
+            <span>Подпись HMAC-SHA256: <code>{{ lecture.hmac_signature[:24] }}…</code></span>
+            <span>Персональная лицензия просмотра: {{ current_user.full_name }} ({{ current_user.student_code }})</span>
+        </div>
+    </div>
+</article>
+
+<!-- Toast уведомление -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">
+    <div id="drmToast" class="toast align-items-center text-bg-danger border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body" id="drmToastBody">
+                <i class="bi bi-shield-slash me-2"></i>Операция заблокирована политикой DRM.
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Закрыть"></button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const LECTURE_ID = {{ lecture.id }};
+    const CSRF_TOKEN = "{{ csrf_token() }}";
+    let lastReportTime = 0;
+
+    function notifyAndReport(violationType, label) {
+        const alertBox = document.getElementById("drm-alert");
+        const alertText = document.getElementById("drm-alert-text");
+        if (alertBox && alertText) {
+            alertText.textContent = "Заблокировано политикой DRM (" + label + "). Инцидент передан в журнал безопасности.";
+            alertBox.classList.remove("d-none");
+        }
+
+        const toastEl = document.getElementById("drmToast");
+        const toastBody = document.getElementById("drmToastBody");
+        if (toastEl && toastBody && window.bootstrap) {
+            toastBody.textContent = "DRM-защита: действие «" + label + "» запрещено и зафиксировано.";
+            const toast = bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 3500 });
+            toast.show();
+        }
+
+        const now = Date.now();
+        if (now - lastReportTime < 1500) return;
+        lastReportTime = now;
+
+        fetch("/api/security/content-violation", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": CSRF_TOKEN
+            },
+            body: JSON.stringify({
+                lecture_id: LECTURE_ID,
+                violation_type: violationType
+            })
+        }).catch(function () {});
+    }
+
+    const container = document.getElementById("protected-lecture");
+    if (container) {
+        container.addEventListener("contextmenu", function (e) {
+            e.preventDefault();
+            notifyAndReport("contextmenu", "контекстное меню");
+        });
+        container.addEventListener("copy", function (e) {
+            e.preventDefault();
+            notifyAndReport("copy", "копирование текста");
+        });
+        container.addEventListener("cut", function (e) {
+            e.preventDefault();
+            notifyAndReport("cut", "вырезание текста");
+        });
+        container.addEventListener("dragstart", function (e) {
+            e.preventDefault();
+            notifyAndReport("dragstart", "перетаскивание материала");
+        });
+    }
+
+    document.addEventListener("keydown", function (e) {
+        const key = (e.key || "").toLowerCase();
+        if (e.key === "F12") {
+            e.preventDefault();
+            notifyAndReport("devtools_f12", "клавиша F12");
+            return;
+        }
+        if ((e.ctrlKey || e.metaKey) && ["s", "p", "u", "c"].includes(key)) {
+            e.preventDefault();
+            const map = {
+                s: "сохранение страницы (Ctrl+S)",
+                p: "печать (Ctrl+P)",
+                u: "просмотр исходного кода (Ctrl+U)",
+                c: "копирование (Ctrl+C)"
+            };
+            notifyAndReport("shortcut_" + key, map[key] || "горячая клавиша");
+        }
+    });
+})();
+</script>
+{% endblock %}

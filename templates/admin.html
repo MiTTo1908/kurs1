@@ -1,0 +1,441 @@
+{% extends "base.html" %}
+{% block title %}Админ-панель и ИБ — BizSchoolPro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h1 class="h3 fw-bold text-navy mb-0"><i class="bi bi-shield-lock-fill text-gold me-2"></i>Админ-панель и мониторинг ИБ</h1>
+        <p class="text-muted small mb-0">Аналитика 2026 года, иерархия RBAC, сессии/JWT, DRM-события и цепочка AuditLog (SHA-256)</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <form method="post" action="{{ url_for('verify_audit_chain') }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-gold btn-sm">
+                <i class="bi bi-link-45deg me-1"></i>Проверить цепочку SHA-256
+            </button>
+        </form>
+        <form method="post" action="{{ url_for('verify_all_lectures') }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-navy btn-sm">
+                <i class="bi bi-patch-check me-1"></i>Проверить HMAC всех лекций
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Верхние KPI-карточки -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card h-100 p-3">
+            <div class="stat-label">Пользователей</div>
+            <div class="stat-value">{{ stats.get('users', stats.get('users_count', users|length)) }}</div>
+            <div class="small text-muted">Иерархия RBAC (5 ролей)</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card h-100 p-3">
+            <div class="stat-label">lecture_access_logs</div>
+            <div class="stat-value">{{ stats.get('access_logs_count', stats.get('access_logs', stats.get('logs_count', 0))) }}</div>
+            <div class="small text-muted">События доступа 2026</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card h-100 p-3">
+            <div class="stat-label">Заблокировано (DRM)</div>
+            <div class="stat-value text-danger">{{ stats.get('security_blocks_count', stats.get('blocked_downloads', stats.get('security_blocks', drm_events|length))) }}</div>
+            <div class="small text-muted">Попытки скачивания/копирования</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card h-100 p-3">
+            <div class="stat-label">Цепочка AuditLog</div>
+            <div class="stat-value fs-4 mt-1">
+                {% if audit_ok %}
+                <span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Валидна</span>
+                {% else %}
+                <span class="text-danger"><i class="bi bi-exclamation-octagon-fill me-1"></i>Нарушена</span>
+                {% endif %}
+            </div>
+            <div class="small text-muted">Проверено: {{ audit_count }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Вкладки Bootstrap nav-tabs -->
+<ul class="nav nav-tabs mb-3" id="adminTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active fw-semibold" id="tab-analytics" data-bs-toggle="tab" data-bs-target="#pane-analytics" type="button" role="tab">
+            <i class="bi bi-bar-chart-line me-1"></i>Аналитика 2026
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-semibold" id="tab-users" data-bs-toggle="tab" data-bs-target="#pane-users" type="button" role="tab">
+            <i class="bi bi-people me-1"></i>Пользователи и RBAC
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-semibold" id="tab-sessions" data-bs-toggle="tab" data-bs-target="#pane-sessions" type="button" role="tab">
+            <i class="bi bi-key me-1"></i>Активные сессии и JWT
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-semibold" id="tab-audit" data-bs-toggle="tab" data-bs-target="#pane-audit" type="button" role="tab">
+            <i class="bi bi-journal-code me-1"></i>Аудит AuditLog (SHA-256)
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-semibold" id="tab-drm" data-bs-toggle="tab" data-bs-target="#pane-drm" type="button" role="tab">
+            <i class="bi bi-shield-exclamation me-1"></i>DRM-события
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="adminTabsContent">
+    <!-- 1. Аналитика 2026 -->
+    <div class="tab-pane fade show active" id="pane-analytics" role="tabpanel" aria-labelledby="tab-analytics">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-table text-gold me-2"></i>Представление <code>v_course_analytics_2026</code></span>
+                <span class="small text-muted">Строк: {{ analytics_rows|length }}</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-executive table-hover align-middle mb-0 small">
+                    <thead>
+                        <tr>
+                            <th>Код</th>
+                            <th>Программа</th>
+                            <th>Уровень</th>
+                            <th>Студентов</th>
+                            <th>Лекций</th>
+                            <th>Событий 2026</th>
+                            <th>Просмотры</th>
+                            <th>Кейсы</th>
+                            <th>Блокировок</th>
+                            <th>Ср. время</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% set max_ev = (analytics_rows|map(attribute='total_access_events_2026')|max) if analytics_rows else 1 %}
+                        {% for row in analytics_rows %}
+                        <tr>
+                            <td><span class="cipher-chip">{{ row.course_code }}</span></td>
+                            <td>
+                                <div class="fw-semibold text-navy">{{ row.course_title }}</div>
+                                <div class="text-muted">{{ row.instructor_name }}</div>
+                            </td>
+                            <td>
+                                {% if row.access_tier == 'executive' %}
+                                <span class="badge-drm">Executive</span>
+                                {% else %}
+                                <span class="badge bg-light text-navy border">Standard</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">{{ row.enrolled_students }}</td>
+                            <td class="text-center">{{ row.lectures_count }}</td>
+                            <td style="min-width: 130px;">
+                                <div class="fw-semibold">{{ row.total_access_events_2026 }}</div>
+                                <div class="bs-bar-track" style="height: 6px;">
+                                    <div class="bs-bar-fill" style="width: {{ ((row.total_access_events_2026 * 100) / (max_ev if max_ev else 1))|round(1) }}%;"></div>
+                                </div>
+                            </td>
+                            <td class="text-center">{{ row.stream_views }}</td>
+                            <td class="text-center">{{ row.case_views }}</td>
+                            <td class="text-center">
+                                <span class="badge {% if row.security_blocks > 0 %}bg-danger-subtle text-danger{% else %}bg-light text-muted{% endif %}">
+                                    {{ row.security_blocks }}
+                                </span>
+                            </td>
+                            <td class="text-nowrap">{{ row.avg_view_minutes }} мин</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="10" class="text-center text-muted py-4">Аналитические данные за 2026 год отсутствуют.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Пользователи и RBAC -->
+    <div class="tab-pane fade" id="pane-users" role="tabpanel" aria-labelledby="tab-users">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-people-fill text-gold me-2"></i>Управление пользователями и иерархией RBAC</span>
+                <span class="small text-muted">Всего: {{ users|length }}</span>
+            </div>
+            <div class="table-responsive" style="max-height: 480px;">
+                <table class="table table-executive table-hover align-middle mb-0 small">
+                    <thead class="sticky-top">
+                        <tr>
+                            <th>#</th>
+                            <th>Пользователь</th>
+                            <th>Код</th>
+                            <th>Роль</th>
+                            <th>Статус</th>
+                            <th class="text-end">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td>{{ u.id }}</td>
+                            <td>
+                                <div class="fw-semibold text-navy">{{ u.username }}</div>
+                                <div class="text-muted">{{ u.full_name }} &bull; {{ u.email }}</div>
+                            </td>
+                            <td><code>{{ u.student_code }}</code></td>
+                            <td><span class="badge badge-role-{{ u.role }}">{{ u.role_label }}</span></td>
+                            <td>
+                                {% if u.is_locked %}
+                                <span class="badge bg-danger">Блок ({{ u.failed_login_attempts }}/5)</span>
+                                {% elif u.failed_login_attempts > 0 %}
+                                <span class="badge bg-warning text-dark">Ошибки: {{ u.failed_login_attempts }}/5</span>
+                                {% else %}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle">Активен</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end text-nowrap">
+                                {% if current_user.role == 'owner' and u.id != current_user.id %}
+                                <form method="post" action="{{ url_for('admin_change_role', user_id=u.id) }}" class="d-inline-flex align-items-center gap-1 me-1">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <select name="role" class="form-select form-select-sm" style="width: 105px;">
+                                        {% for r in ('client', 'worker', 'admin', 'owner') %}
+                                        <option value="{{ r }}" {% if u.role == r %}selected{% endif %}>{{ r }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="btn btn-outline-navy btn-sm py-0 px-2" title="Сменить роль">ОК</button>
+                                </form>
+                                {% endif %}
+
+                                {% if current_user.can_manage_user(u) %}
+                                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 me-1" data-bs-toggle="modal" data-bs-target="#pwModal{{ u.id }}" title="Сбросить пароль">
+                                    <i class="bi bi-key"></i>
+                                </button>
+                                {% endif %}
+
+                                {% if u.is_locked and current_user.can_manage_user(u) %}
+                                <form method="post" action="{{ url_for('admin_unlock_user', user_id=u.id) }}" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-outline-success btn-sm py-0 px-2 me-1" title="Разблокировать">
+                                        <i class="bi bi-unlock"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+
+                                {% if current_user.can_logout_user(u) %}
+                                <form method="post" action="{{ url_for('admin_logout_user', user_id=u.id) }}" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-outline-warning btn-sm py-0 px-2 me-1" title="Принудительный выход">
+                                        <i class="bi bi-box-arrow-right"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+
+                                {% if current_user.can_delete_user(u) %}
+                                <form method="post" action="{{ url_for('admin_delete_user', user_id=u.id) }}" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2" title="Удалить пользователя">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Активные сессии и JWT -->
+    <div class="tab-pane fade" id="pane-sessions" role="tabpanel" aria-labelledby="tab-sessions">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-clock-history text-gold me-2"></i>Серверные сессии и идентификаторы JWT <code>jti</code></span>
+                <span class="small text-muted">Записей: {{ sessions|length }}</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-executive table-hover align-middle mb-0 small">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Логин</th>
+                            <th>Роль</th>
+                            <th>JWT jti</th>
+                            <th>IP</th>
+                            <th>Истекает (UTC)</th>
+                            <th>Статус</th>
+                            <th class="text-end">Действие</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in sessions %}
+                        <tr>
+                            <td>{{ s.id }}</td>
+                            <td class="fw-semibold text-navy">{{ s.user.username }}</td>
+                            <td><span class="badge badge-role-{{ s.user.role }}">{{ s.user.role }}</span></td>
+                            <td><code>{{ s.jwt_jti[:16] }}…</code></td>
+                            <td><code>{{ s.ip_address or '—' }}</code></td>
+                            <td class="text-nowrap">{{ s.expires_at.strftime('%d.%m %H:%M:%S') }}</td>
+                            <td>
+                                {% if not s.is_active %}
+                                <span class="badge bg-danger">Отозвана</span>
+                                {% elif s.is_expired() %}
+                                <span class="badge bg-secondary">Истекла</span>
+                                {% else %}
+                                <span class="badge bg-success">Активна ({{ s.remaining_seconds() }} с)</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                {% if s.is_active and not s.is_expired() and current_user.can_logout_user(s.user) %}
+                                <form method="post" action="{{ url_for('revoke_session', session_id=s.id) }}" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Отозвать</button>
+                                </form>
+                                {% else %}
+                                <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="8" class="text-center text-muted py-4">Сессий не найдено.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Аудит AuditLog (SHA-256) -->
+    <div class="tab-pane fade" id="pane-audit" role="tabpanel" aria-labelledby="tab-audit">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span><i class="bi bi-journal-code text-gold me-2"></i>Неизменяемый журнал <code>AuditLog</code> (цепочка SHA-256)</span>
+                {% if audit_ok %}
+                <span class="badge badge-hmac-ok">{{ audit_msg }}</span>
+                {% else %}
+                <span class="badge badge-hmac-fail">{{ audit_msg }}</span>
+                {% endif %}
+            </div>
+            <div class="table-responsive" style="max-height: 480px;">
+                <table class="table table-executive table-hover align-middle mb-0 small">
+                    <thead class="sticky-top">
+                        <tr>
+                            <th>#</th>
+                            <th>Время (UTC)</th>
+                            <th>Пользователь</th>
+                            <th>Действие</th>
+                            <th>Статус</th>
+                            <th>Детали</th>
+                            <th>prev_hash</th>
+                            <th>curr_hash</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in audit_logs %}
+                        <tr>
+                            <td>{{ log.id }}</td>
+                            <td class="text-nowrap">{{ log.created_at.strftime('%d.%m %H:%M:%S') }}</td>
+                            <td><code>{{ log.username_snapshot }}</code></td>
+                            <td><code>{{ log.action }}</code></td>
+                            <td>
+                                {% if log.status == 'ALERT' %}
+                                <span class="badge bg-danger">ALERT</span>
+                                {% elif log.status == 'WARNING' %}
+                                <span class="badge bg-warning text-dark">WARNING</span>
+                                {% else %}
+                                <span class="badge bg-info text-dark">INFO</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ log.details }}</td>
+                            <td><code>{{ log.prev_hash[:10] }}…</code></td>
+                            <td><code>{{ log.curr_hash[:10] }}…</code></td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="8" class="text-center text-muted py-4">Журнал аудита пуст.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. DRM-события -->
+    <div class="tab-pane fade" id="pane-drm" role="tabpanel" aria-labelledby="tab-drm">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-shield-exclamation text-gold me-2"></i>События защиты контента (DRM)</span>
+                <span class="small text-muted">Записей: {{ drm_events|length }}</span>
+            </div>
+            <div class="table-responsive" style="max-height: 480px;">
+                <table class="table table-executive table-hover align-middle mb-0 small">
+                    <thead class="sticky-top">
+                        <tr>
+                            <th>#</th>
+                            <th>Время (UTC)</th>
+                            <th>Пользователь</th>
+                            <th>Курс / лекция</th>
+                            <th>Тип события</th>
+                            <th>Watermark</th>
+                            <th>IP</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ev in drm_events %}
+                        <tr>
+                            <td>{{ ev.id }}</td>
+                            <td class="text-nowrap">{{ ev.accessed_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                            <td><code>{{ ev.student.username if ev.student else ev.student_id }}</code></td>
+                            <td>
+                                <span class="cipher-chip me-1">{{ ev.course.code if ev.course else ('#' ~ ev.course_id) }}</span>
+                                {{ ev.lecture.title[:36] if ev.lecture else ('Лекция #' ~ ev.lecture_id) }}
+                            </td>
+                            <td>
+                                {% if ev.access_type in ('download_blocked', 'copy_blocked', 'token_rejected') %}
+                                <span class="badge bg-danger">{{ ev.access_type }}</span>
+                                {% else %}
+                                <span class="badge bg-secondary">{{ ev.access_type }}</span>
+                                {% endif %}
+                            </td>
+                            <td><code>{{ ev.watermark_token[:14] }}</code></td>
+                            <td><code>{{ ev.client_ip }}</code></td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="7" class="text-center text-muted py-4">DRM-инциденты не зафиксированы.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальные окна сброса паролей -->
+{% for u in users %}
+    {% if current_user.can_manage_user(u) %}
+    <div class="modal fade" id="pwModal{{ u.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form method="post" action="{{ url_for('admin_change_password', user_id=u.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="modal-header">
+                        <h5 class="modal-title text-navy">Сброс пароля: {{ u.username }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label class="form-label fw-semibold text-navy">Новый пароль</label>
+                        <input type="password" name="new_password" class="form-control" minlength="8" required placeholder="Минимум 8 символов (Aa1!)">
+                        <div class="form-text">После смены пароля рекомендуется принудительно завершить активные сессии пользователя.</div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+                        <button type="submit" class="btn btn-navy">Сохранить пароль</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+{% endfor %}
+{% endblock %}

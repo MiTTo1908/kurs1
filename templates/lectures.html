@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Защищённые лекции — BizSchoolPro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h1 class="h3 fw-bold text-navy mb-0"><i class="bi bi-play-btn-fill text-gold me-2"></i>Защищённые лекционные модули</h1>
+        <p class="text-muted small mb-0">Контент зашифрован Fernet, подписан HMAC-SHA256 и маркируется персональным DRM-водяным знаком</p>
+    </div>
+    {% if is_staff %}
+    <span class="badge badge-role-{{ current_user.role }} px-3 py-2">
+        <i class="bi bi-unlock-fill me-1"></i>Расширенный доступ персонала
+    </span>
+    {% else %}
+    <span class="badge-drm"><i class="bi bi-shield-lock-fill"></i>Контроль RBAC / Anti-IDOR</span>
+    {% endif %}
+</div>
+
+{% for item in courses_with_lectures %}
+{% set c = item.course %}
+{% set has_access = item.has_access %}
+<div class="card mb-4 {% if not has_access %}border-secondary-subtle{% endif %}">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="cipher-chip">{{ c.code }}</span>
+            <span class="fw-bold text-navy">{{ c.title }}</span>
+            {% if c.access_tier == 'executive' %}
+            <span class="badge-drm"><i class="bi bi-gem"></i>Executive</span>
+            {% endif %}
+        </div>
+        <div>
+            {% if has_access %}
+            <span class="badge bg-success-subtle text-success border border-success-subtle">
+                <i class="bi bi-unlock-fill me-1"></i>Доступ открыт
+            </span>
+            {% else %}
+            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                <i class="bi bi-lock-fill me-1"></i>Закрыт (RBAC/IDOR)
+            </span>
+            {% endif %}
+        </div>
+    </div>
+    <div class="card-body p-0">
+        {% if item.lectures %}
+        <div class="table-responsive">
+            <table class="table table-executive table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 80px;">Модуль</th>
+                        <th>Название лекции</th>
+                        <th class="text-nowrap">Классификация</th>
+                        <th class="text-nowrap">Длительность</th>
+                        <th class="text-end">Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for l in item.lectures %}
+                    <tr>
+                        <td class="fw-bold text-navy">#{{ l.module_number }}</td>
+                        <td>
+                            <div class="fw-semibold text-navy">
+                                {% if not has_access %}<i class="bi bi-lock-fill text-danger me-1"></i>{% endif %}
+                                {{ l.title }}
+                            </div>
+                            {% if l.summary %}
+                            <div class="small text-muted">{{ l.summary[:120] }}{% if l.summary|length > 120 %}…{% endif %}</div>
+                            {% endif %}
+                        </td>
+                        <td class="text-nowrap">
+                            {% if l.material_classification == 'confidential_mba' %}
+                            <span class="badge bg-dark text-warning border border-warning">Confidential MBA</span>
+                            {% else %}
+                            <span class="badge bg-light text-navy border">Commercial</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-nowrap small text-muted">
+                            <i class="bi bi-clock me-1"></i>{{ l.duration_minutes }} мин
+                        </td>
+                        <td class="text-end text-nowrap">
+                            {% if has_access %}
+                            <a href="{{ url_for('view_lecture', lecture_id=l.id) }}" class="btn btn-navy btn-sm me-1">
+                                <i class="bi bi-eye me-1"></i>Открыть лекцию
+                            </a>
+                            <a href="{{ url_for('download_lecture', lecture_id=l.id) }}" class="btn btn-outline-danger btn-sm" title="Демонстрация DRM-блокировки скачивания (HTTP 403)">
+                                <i class="bi bi-download me-1"></i>Скачать
+                            </a>
+                            {% else %}
+                            <a href="{{ url_for('view_lecture', lecture_id=l.id) }}" class="btn btn-outline-secondary btn-sm">
+                                <i class="bi bi-shield-exclamation me-1"></i>Проверить доступ
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-3 text-muted small">Лекционные модули для данной программы ещё не добавлены.</div>
+        {% endif %}
+    </div>
+</div>
+{% else %}
+<div class="card p-5 text-center text-muted">
+    <i class="bi bi-journal-x fs-1 mb-2 opacity-50"></i>
+    <p class="mb-0">Нет доступных программ с лекционными материалами.</p>
+</div>
+{% endfor %}
+{% endblock %}
