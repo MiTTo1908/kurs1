@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Профиль — BizSchoolPro{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Сводная карточка пользователя -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body text-center p-4">
+                <div class="mb-3">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-light border" style="width: 72px; height: 72px;">
+                        <i class="bi bi-person-fill fs-1 text-navy"></i>
+                    </span>
+                </div>
+                <h1 class="h5 fw-bold text-navy mb-1">{{ current_user.full_name }}</h1>
+                <div class="small text-muted mb-2">@{{ current_user.username }} &bull; {{ current_user.email }}</div>
+                <span class="badge rounded-pill badge-role-{{ current_user.role }} px-3 py-2 mb-3">{{ current_user.role_label }}</span>
+
+                <ul class="list-group list-group-flush text-start small mt-2">
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Код слушателя</span>
+                        <code>{{ current_user.student_code }}</code>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Телефон (маскирован)</span>
+                        <code>{{ current_user.masked_phone or '—' }}</code>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Компания</span>
+                        <span>{{ current_user.company_name or '—' }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Зачислений на курсы</span>
+                        <strong>{{ enrollments_count }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Сданных кейсов</span>
+                        <strong>{{ submissions_count }}</strong>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Редактирование профиля и смена пароля -->
+    <div class="col-lg-8 d-grid gap-4">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <i class="bi bi-person-gear text-gold me-2"></i>Редактирование данных профиля
+            </div>
+            <div class="card-body">
+                <form method="post" action="{{ url_for('profile') }}" novalidate>
+                    {{ form.hidden_tag() }}
+                    <div class="row g-3">
+                        <div class="col-12">
+                            {{ form.full_name.label(class="form-label fw-semibold text-navy") }}
+                            {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else "")) }}
+                            {% for error in form.full_name.errors %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.phone.label(class="form-label fw-semibold text-navy") }}
+                            {{ form.phone(class="form-control" + (" is-invalid" if form.phone.errors else ""), placeholder="+7 (999) 123-45-67") }}
+                            {% for error in form.phone.errors %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                            <div class="form-text">При сохранении шифруется Fernet (AES-128 + HMAC).</div>
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.company_name.label(class="form-label fw-semibold text-navy") }}
+                            {{ form.company_name(class="form-control" + (" is-invalid" if form.company_name.errors else "")) }}
+                            {% for error in form.company_name.errors %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        {{ form.submit(class="btn btn-navy") }}
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <i class="bi bi-shield-lock text-gold me-2"></i>Смена пароля
+            </div>
+            <div class="card-body">
+                <form method="post" action="{{ url_for('change_password') }}" novalidate>
+                    {{ pw_form.hidden_tag() }}
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            {{ pw_form.current_password.label(class="form-label fw-semibold text-navy") }}
+                            {{ pw_form.current_password(class="form-control" + (" is-invalid" if pw_form.current_password.errors else ""), autocomplete="current-password") }}
+                            {% for error in pw_form.current_password.errors %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="col-md-4">
+                            {{ pw_form.new_password.label(class="form-label fw-semibold text-navy") }}
+                            {{ pw_form.new_password(class="form-control" + (" is-invalid" if pw_form.new_password.errors else ""), autocomplete="new-password") }}
+                            {% for error in pw_form.new_password.errors %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="col-md-4">
+                            {{ pw_form.confirm_password.label(class="form-label fw-semibold text-navy") }}
+                            {{ pw_form.confirm_password(class="form-control" + (" is-invalid" if pw_form.confirm_password.errors else ""), autocomplete="new-password") }}
+                            {% for error in pw_form.confirm_password.errors %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        {{ pw_form.submit(class="btn btn-gold") }}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

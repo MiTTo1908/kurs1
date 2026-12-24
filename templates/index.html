@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}BizSchoolPro — Защищённая платформа бизнес-школы (2026){% endblock %}
+
+{% block content %}
+<section class="bs-hero p-4 p-lg-5 mb-4">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <span class="hero-eyebrow"><i class="bi bi-shield-lock-fill me-1"></i>Executive MBA &bull; Безопасность коммерческого контента</span>
+            <h1 class="display-6 fw-bold mb-3">Защищённая информационная система бизнес-школы <span class="text-gold">BizSchoolPro</span></h1>
+            <p class="hero-subtitle lead mb-4">
+                Образовательный портал управленческих программ 2026 года с защитой авторских лекционных модулей и бизнес-кейсов от несанкционированного скачивания, копирования и подмены токенов доступа.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url_for('courses') }}" class="btn btn-gold btn-lg px-4">
+                    <i class="bi bi-mortarboard me-1"></i>Каталог программ
+                </a>
+                {% if current_user.is_authenticated %}
+                <a href="{{ url_for('cabinet') }}" class="btn btn-outline-light btn-lg px-4">
+                    <i class="bi bi-speedometer2 me-1"></i>Личный кабинет
+                </a>
+                {% else %}
+                <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-lg px-4">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Войти в систему
+                </a>
+                <a href="{{ url_for('register') }}" class="btn btn-outline-warning btn-lg px-4">
+                    Регистрация слушателя
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="p-3 rounded-3" style="background: rgba(9, 23, 43, 0.55); border: 1px solid rgba(226, 193, 90, 0.4);">
+                <div class="small text-uppercase fw-semibold text-gold mb-2">Контур ИБ 2026</div>
+                <ul class="list-unstyled small mb-0 d-grid gap-2">
+                    <li><i class="bi bi-check2-circle text-gold me-2"></i>Токены доступа JWT (HS256) с проверкой <code>jti</code></li>
+                    <li><i class="bi bi-check2-circle text-gold me-2"></i>Персональные DRM-водяные знаки на модулях</li>
+                    <li><i class="bi bi-check2-circle text-gold me-2"></i>Шифрование материалов Fernet (AES-128 + HMAC)</li>
+                    <li><i class="bi bi-check2-circle text-gold me-2"></i>Неизменяемый аудит AuditLog (цепочка SHA-256)</li>
+                    <li><i class="bi bi-check2-circle text-gold me-2"></i>Изоляция курсов RBAC и защита от IDOR</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 4 карточки статистики -->
+<section class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card h-100 p-3">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="stat-label">Программы MBA</div>
+                    <div class="stat-value">{{ courses_count }}</div>
+                </div>
+                <i class="bi bi-mortarboard-fill fs-3 text-navy opacity-25"></i>
+            </div>
+            <div class="small text-muted mt-1">Актуальный набор 2026</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card h-100 p-3">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="stat-label">Защищённые лекции</div>
+                    <div class="stat-value">{{ lectures_count }}</div>
+                </div>
+                <i class="bi bi-file-earmark-lock2-fill fs-3 text-navy opacity-25"></i>
+            </div>
+            <div class="small text-muted mt-1">Fernet + HMAC-SHA256</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card h-100 p-3">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="stat-label">Бизнес-кейсы</div>
+                    <div class="stat-value">{{ cases_count }}</div>
+                </div>
+                <i class="bi bi-briefcase-fill fs-3 text-navy opacity-25"></i>
+            </div>
+            <div class="small text-muted mt-1">Практические задания</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card h-100 p-3">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="stat-label">События доступа</div>
+                    <div class="stat-value">{{ access_logs_count }}</div>
+                </div>
+                <i class="bi bi-activity fs-3 text-navy opacity-25"></i>
+            </div>
+            <div class="small text-muted mt-1">Журнал DRM за 2026 год</div>
+        </div>
+    </div>
+</section>
+
+<!-- Витрина программ MBA -->
+<section class="mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h2 class="h4 fw-bold text-navy mb-0">Ключевые программы MBA и Executive</h2>
+            <p class="text-muted small mb-0">Подборка флагманских направлений бизнес-школы</p>
+        </div>
+        <a href="{{ url_for('courses') }}" class="btn btn-outline-navy btn-sm">
+            Все программы <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+    <div class="row g-3">
+        {% for c in featured_courses %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card course-card h-100 p-3 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start mb-2 gap-2">
+                    <span class="cipher-chip">{{ c.code }}</span>
+                    {% if c.access_tier == 'executive' %}
+                    <span class="badge-drm"><i class="bi bi-gem"></i>Executive</span>
+                    {% else %}
+                    <span class="badge bg-light text-navy border">Standard</span>
+                    {% endif %}
+                </div>
+                <h3 class="h6 fw-bold text-navy mb-1">{{ c.title }}</h3>
+                <div class="small text-muted mb-2"><i class="bi bi-tag me-1"></i>{{ c.category }}</div>
+                <p class="small text-secondary flex-grow-1 mb-3">{{ (c.description or '')[:140] }}{% if c.description and c.description|length > 140 %}…{% endif %}</p>
+                <div class="d-flex justify-content-between align-items-center pt-2 border-top small">
+                    <span class="text-muted"><i class="bi bi-clock me-1"></i>{{ c.duration_hours }} ч</span>
+                    <span class="fw-bold text-navy">{{ '{:,.0f}'.format(c.tuition_fee).replace(',', ' ') }} ₽</span>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="card p-4 text-center text-muted">Программы будут отображены после наполнения каталога.</div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- Распределение по категориям + Преимущества ИБ -->
+<section class="row g-4">
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-bar-chart-fill text-gold me-2"></i>Направления подготовки 2026
+            </div>
+            <div class="card-body">
+                {% if stats_by_category %}
+                    {% set max_cat = stats_by_category|map(attribute=1)|max %}
+                    {% for cat_name, cnt in stats_by_category %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="fw-semibold text-navy">{{ cat_name }}</span>
+                            <span class="text-muted">{{ cnt }}</span>
+                        </div>
+                        <div class="bs-bar-track">
+                            <div class="bs-bar-fill" style="width: {{ ((cnt * 100) / (max_cat if max_cat else 1))|round(1) }}%;"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted small mb-0">Категории ещё не загружены.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-shield-shaded text-gold me-2"></i>Механизмы защиты коммерческих материалов
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded border bg-light h-100">
+                            <div class="fw-bold text-navy mb-1"><i class="bi bi-key-fill text-gold me-2"></i>HS256 JWT-токены</div>
+                            <div class="small text-muted">Привязка сессии к <code>jti</code> в PostgreSQL, автоматическое истечение через 5 мин (15 мин для <code>owner</code>) и отзыв при выходе.</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded border bg-light h-100">
+                            <div class="fw-bold text-navy mb-1"><i class="bi bi-badge-tm-fill text-gold me-2"></i>DRM-водяные знаки</div>
+                            <div class="small text-muted">Персональная маркировка просматриваемых модулей идентификатором токена, логином и кодом слушателя <code>BS-2026-XXXX</code>.</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded border bg-light h-100">
+                            <div class="fw-bold text-navy mb-1"><i class="bi bi-lock-fill text-gold me-2"></i>Шифрование Fernet</div>
+                            <div class="small text-muted">Контент лекций, задания кейсов, решения слушателей и телефоны хранятся в БД в виде шифротекстов (AES-128-CBC + HMAC).</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded border bg-light h-100">
+                            <div class="fw-bold text-navy mb-1"><i class="bi bi-patch-check-fill text-gold me-2"></i>Имитовставки HMAC-SHA256</div>
+                            <div class="small text-muted">Криптографический контроль подлинности лекций и решений кейсов. При изменении текста в БД подпись мгновенно сигнализирует о нарушении.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

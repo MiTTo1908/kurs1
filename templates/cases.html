@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Бизнес-кейсы — BizSchoolPro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h1 class="h3 fw-bold text-navy mb-0"><i class="bi bi-journal-richtext text-gold me-2"></i>Практические бизнес-кейсы</h1>
+        <p class="text-muted small mb-0">Условия кейсов и решения слушателей шифруются Fernet и проверяются подписью HMAC-SHA256</p>
+    </div>
+    {% if is_staff %}
+    <span class="badge badge-role-{{ current_user.role }} px-3 py-2">
+        <i class="bi bi-check2-square me-1"></i>Режим проверки решений
+    </span>
+    {% else %}
+    <span class="badge-drm"><i class="bi bi-shield-lock"></i>Доступно кейсов: {{ cases_info|length }}</span>
+    {% endif %}
+</div>
+
+<div class="row g-4">
+    {% for item in cases_info %}
+    {% set bc = item.case %}
+    {% set has_access = item.has_access %}
+    {% set sub = item.my_submission %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card course-card h-100 d-flex flex-column">
+            <div class="card-body d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+                    <span class="cipher-chip">{{ bc.case_code }}</span>
+                    {% if bc.difficulty == 'executive' %}
+                    <span class="badge-drm"><i class="bi bi-gem"></i>Executive</span>
+                    {% elif bc.difficulty == 'intermediate' %}
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Intermediate</span>
+                    {% else %}
+                    <span class="badge bg-light text-navy border">Basic</span>
+                    {% endif %}
+                </div>
+
+                <h2 class="h5 fw-bold text-navy mb-1">{{ bc.title }}</h2>
+                <div class="small text-muted mb-2">
+                    <i class="bi bi-building me-1"></i>{{ bc.industry }}
+                    {% if bc.course %}&bull; <code>{{ bc.course.code }}</code>{% endif %}
+                </div>
+
+                <div class="small text-secondary mb-3 flex-grow-1">
+                    <div><i class="bi bi-calendar-event me-1"></i>Срок сдачи: <strong>{{ bc.deadline_date.strftime('%d.%m.%Y') }}</strong></div>
+                    <div><i class="bi bi-award me-1"></i>Максимум баллов: <strong>{{ bc.max_score }}</strong></div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center border-top pt-2 mt-auto gap-2">
+                    {% if not has_access %}
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                            <i class="bi bi-lock-fill me-1"></i>Закрыт (RBAC)
+                        </span>
+                        <a href="{{ url_for('case_detail', case_id=bc.id) }}" class="btn btn-outline-secondary btn-sm">Проверить</a>
+                    {% else %}
+                        {% if sub %}
+                            {% if sub.status == 'reviewed' %}
+                            <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                <i class="bi bi-check-circle-fill me-1"></i>Оценён: {{ sub.score }}/{{ bc.max_score }}
+                            </span>
+                            {% elif sub.status == 'revision' %}
+                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                                <i class="bi bi-arrow-repeat me-1"></i>Доработка
+                            </span>
+                            {% else %}
+                            <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">
+                                <i class="bi bi-hourglass-split me-1"></i>На проверке
+                            </span>
+                            {% endif %}
+                        {% else %}
+                            <span class="badge bg-light text-muted border">Не сдано</span>
+                        {% endif %}
+                        <a href="{{ url_for('case_detail', case_id=bc.id) }}" class="btn btn-navy btn-sm">
+                            {% if is_staff %}Открыть / проверить{% else %}Открыть кейс{% endif %}
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+        <div class="card p-5 text-center text-muted">
+            <i class="bi bi-briefcase fs-1 mb-2 opacity-50"></i>
+            <p class="mb-0">Бизнес-кейсы пока не опубликованы.</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,464 @@
+:root {
+    --bs-navy: #0F2544;
+    --bs-navy-dark: #09172B;
+    --bs-navy-light: #1B3B68;
+    --bs-gold: #C59B27;
+    --bs-gold-light: #E2C15A;
+    --bs-gold-soft: #FAF4E1;
+    --bs-surface: #FFFFFF;
+    --bs-bg: #F4F6FA;
+    --bs-text: #1E293B;
+    --bs-text-muted: #5A677A;
+    --bs-border: #DCE2EC;
+}
+
+html,
+body {
+    min-height: 100%;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--bs-bg);
+    color: var(--bs-text);
+    font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.55;
+}
+
+main {
+    flex: 1 0 auto;
+}
+
+/* ==========================================================================
+   Навигационная панель (Executive Navy + Gold)
+   ========================================================================== */
+
+.bs-navbar,
+.navbar-executive {
+    background: linear-gradient(90deg, var(--bs-navy-dark) 0%, var(--bs-navy) 55%, var(--bs-navy-light) 100%);
+    border-bottom: 3px solid var(--bs-gold);
+    box-shadow: 0 4px 16px rgba(9, 23, 43, 0.28);
+}
+
+.navbar-brand {
+    color: #FFFFFF !important;
+    font-weight: 700;
+    font-size: 1.3rem;
+    letter-spacing: 0.4px;
+}
+
+.navbar-brand span.brand-accent {
+    color: var(--bs-gold-light);
+}
+
+.bs-navbar .nav-link,
+.navbar-executive .nav-link {
+    color: rgba(255, 255, 255, 0.86);
+    font-weight: 500;
+    padding: 0.45rem 0.75rem;
+    border-radius: 0.4rem;
+    transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.bs-navbar .nav-link:hover,
+.bs-navbar .nav-link.active,
+.navbar-executive .nav-link:hover,
+.navbar-executive .nav-link.active {
+    color: var(--bs-gold-light);
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Живой таймер сессии */
+.session-timer {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.28rem 0.65rem;
+    border-radius: 999px;
+    background-color: rgba(197, 155, 39, 0.16);
+    border: 1px solid rgba(226, 193, 90, 0.6);
+    color: var(--bs-gold-light);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+}
+
+.session-timer.is-warning {
+    background-color: rgba(220, 38, 38, 0.2);
+    border-color: #F87171;
+    color: #FECACA;
+}
+
+/* ==========================================================================
+   Hero-блок
+   ========================================================================== */
+
+.bs-hero,
+.hero-executive {
+    position: relative;
+    background:
+        radial-gradient(circle at 88% 18%, rgba(197, 155, 39, 0.22) 0%, rgba(197, 155, 39, 0) 42%),
+        linear-gradient(135deg, var(--bs-navy-dark) 0%, var(--bs-navy) 60%, var(--bs-navy-light) 100%);
+    color: #FFFFFF;
+    border-radius: 1rem;
+    border-left: 5px solid var(--bs-gold);
+    box-shadow: 0 12px 32px rgba(15, 37, 68, 0.24);
+    overflow: hidden;
+}
+
+.bs-hero .hero-subtitle,
+.hero-executive .hero-subtitle {
+    color: rgba(255, 255, 255, 0.84);
+}
+
+.hero-eyebrow {
+    display: inline-block;
+    color: var(--bs-gold-light);
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+}
+
+/* ==========================================================================
+   Карточки программ, кейсов и показателей
+   ========================================================================== */
+
+.card {
+    background-color: var(--bs-surface);
+    border: 1px solid var(--bs-border);
+    border-radius: 0.8rem;
+    box-shadow: 0 2px 8px rgba(15, 37, 68, 0.05);
+}
+
+.card-header {
+    background-color: #F9FAFC;
+    border-bottom: 1px solid var(--bs-border);
+    border-top-left-radius: 0.8rem !important;
+    border-top-right-radius: 0.8rem !important;
+    font-weight: 600;
+    color: var(--bs-navy);
+}
+
+.course-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    border-top: 3px solid var(--bs-navy);
+}
+
+.course-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(15, 37, 68, 0.12);
+    border-top-color: var(--bs-gold);
+}
+
+.stat-card {
+    border-left: 4px solid var(--bs-gold);
+    background-color: var(--bs-surface);
+}
+
+.stat-card .stat-value {
+    font-size: 1.85rem;
+    font-weight: 700;
+    color: var(--bs-navy);
+    font-variant-numeric: tabular-nums;
+}
+
+.stat-card .stat-label {
+    font-size: 0.82rem;
+    color: var(--bs-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Аналитические шкалы 2026 */
+.bs-bar-track {
+    background-color: #E6EBF3;
+    border-radius: 6px;
+    height: 18px;
+    overflow: hidden;
+}
+
+.bs-bar-fill {
+    background: linear-gradient(90deg, var(--bs-navy) 0%, var(--bs-gold) 100%);
+    height: 100%;
+    border-radius: 6px;
+}
+
+/* ==========================================================================
+   Кнопки и акценты
+   ========================================================================== */
+
+.btn-navy {
+    background-color: var(--bs-navy);
+    border-color: var(--bs-navy);
+    color: #FFFFFF;
+}
+
+.btn-navy:hover,
+.btn-navy:focus {
+    background-color: var(--bs-navy-dark);
+    border-color: var(--bs-navy-dark);
+    color: var(--bs-gold-light);
+}
+
+.btn-gold {
+    background-color: var(--bs-gold);
+    border-color: var(--bs-gold);
+    color: var(--bs-navy-dark);
+    font-weight: 600;
+}
+
+.btn-gold:hover,
+.btn-gold:focus {
+    background-color: var(--bs-gold-light);
+    border-color: var(--bs-gold-light);
+    color: var(--bs-navy-dark);
+}
+
+.btn-outline-navy {
+    border-color: var(--bs-navy);
+    color: var(--bs-navy);
+}
+
+.btn-outline-navy:hover {
+    background-color: var(--bs-navy);
+    color: #FFFFFF;
+}
+
+.text-navy {
+    color: var(--bs-navy) !important;
+}
+
+.text-gold {
+    color: var(--bs-gold) !important;
+}
+
+/* ==========================================================================
+   Таблицы
+   ========================================================================== */
+
+.table-executive thead th {
+    background-color: var(--bs-navy);
+    color: #FFFFFF;
+    border-bottom: 2px solid var(--bs-gold);
+    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+}
+
+.table-executive tbody tr:hover {
+    background-color: var(--bs-gold-soft);
+}
+
+.table-executive td {
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Бейджи ролей RBAC и статусов ИБ
+   ========================================================================== */
+
+.badge-role-owner {
+    background-color: var(--bs-navy-dark);
+    color: var(--bs-gold-light);
+    border: 1px solid var(--bs-gold);
+}
+
+.badge-role-admin {
+    background-color: #991B1B;
+    color: #FFFFFF;
+}
+
+.badge-role-worker {
+    background-color: #1D4ED8;
+    color: #FFFFFF;
+}
+
+.badge-role-client {
+    background-color: var(--bs-navy-light);
+    color: #FFFFFF;
+}
+
+.badge-role-guest {
+    background-color: #E2E8F0;
+    color: #334155;
+}
+
+.badge-drm {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background-color: var(--bs-gold-soft);
+    color: var(--bs-navy);
+    border: 1px solid var(--bs-gold);
+    font-weight: 600;
+    font-size: 0.74rem;
+    letter-spacing: 0.3px;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+}
+
+.badge-hmac-ok {
+    background-color: #DCFCE7;
+    color: #166534;
+    border: 1px solid #86EFAC;
+}
+
+.badge-hmac-fail {
+    background-color: #FEE2E2;
+    color: #991B1B;
+    border: 1px solid #FCA5A5;
+}
+
+.cipher-chip {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.78rem;
+    background-color: #EDF2F7;
+    color: var(--bs-navy);
+    border: 1px solid var(--bs-border);
+    padding: 0.15rem 0.45rem;
+    border-radius: 0.3rem;
+}
+
+/* ==========================================================================
+   DRM-защита коммерческих лекций и водяной знак
+   ========================================================================== */
+
+.protected-lecture {
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    background-color: var(--bs-surface);
+    border: 1px solid var(--bs-border);
+    border-top: 4px solid var(--bs-gold);
+    border-radius: 0.8rem;
+}
+
+.protected-lecture img,
+.protected-lecture video,
+.protected-lecture canvas {
+    pointer-events: none;
+    -webkit-user-drag: none;
+}
+
+.watermark-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-around;
+    align-content: space-around;
+    gap: 2.5rem 2rem;
+    padding: 1.5rem;
+    overflow: hidden;
+    background-image: repeating-linear-gradient(
+        -32deg,
+        rgba(15, 37, 68, 0.025) 0,
+        rgba(15, 37, 68, 0.025) 2px,
+        transparent 2px,
+        transparent 44px
+    );
+}
+
+.watermark-tile {
+    transform: rotate(-28deg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: rgba(15, 37, 68, 0.14);
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.print-block-notice {
+    display: none;
+}
+
+@media print {
+    .protected-lecture {
+        display: none !important;
+    }
+
+    .print-block-notice {
+        display: block !important;
+        margin: 2rem auto;
+        padding: 2rem;
+        max-width: 640px;
+        border: 2px solid #0F2544;
+        border-radius: 0.6rem;
+        background-color: #FAF4E1;
+        color: #0F2544;
+        font-size: 1.05rem;
+        font-weight: 600;
+        text-align: center;
+    }
+}
+
+/* ==========================================================================
+   Футер
+   ========================================================================== */
+
+.bs-footer {
+    flex-shrink: 0;
+    background-color: var(--bs-navy-dark);
+    color: rgba(255, 255, 255, 0.8);
+    border-top: 3px solid var(--bs-gold);
+    padding: 1.35rem 0;
+    font-size: 0.88rem;
+}
+
+.bs-footer a {
+    color: var(--bs-gold-light);
+    text-decoration: none;
+}
+
+.bs-footer a:hover {
+    text-decoration: underline;
+}
+
+/* ==========================================================================
+   Адаптивность
+   ========================================================================== */
+
+@media (max-width: 991.98px) {
+    .session-timer {
+        margin-top: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .bs-hero,
+    .hero-executive {
+        border-radius: 0.75rem;
+    }
+
+    .stat-card .stat-value {
+        font-size: 1.45rem;
+    }
+
+    .watermark-overlay {
+        gap: 1.75rem 1rem;
+    }
+
+    .watermark-tile {
+        font-size: 0.68rem;
+    }
+
+    .bs-footer {
+        text-align: center;
+    }
+}

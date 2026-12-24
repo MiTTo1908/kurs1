@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Программы MBA — BizSchoolPro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h1 class="h3 fw-bold text-navy mb-0"><i class="bi bi-mortarboard-fill text-gold me-2"></i>Программы бизнес-школы</h1>
+        <p class="text-muted small mb-0">Каталог образовательных программ набора 2026 года с разделением уровней доступа</p>
+    </div>
+    <span class="badge-drm"><i class="bi bi-shield-lock"></i>Найдено программ: {{ courses|length }}</span>
+</div>
+
+<!-- Поиск и фильтр по категории -->
+<div class="card mb-4">
+    <div class="card-body py-3">
+        <form method="get" action="{{ url_for('courses') }}" class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label for="search-q" class="form-label small fw-semibold text-navy mb-1">Поиск по названию, коду или описанию</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                    <input id="search-q" type="text" name="q" value="{{ q or '' }}" class="form-control" placeholder="Например, M&amp;A, финансы, стратегия…">
+                </div>
+            </div>
+            <div class="col-md-4">
+                <label for="filter-cat" class="form-label small fw-semibold text-navy mb-1">Категория</label>
+                <select id="filter-cat" name="category" class="form-select">
+                    <option value="">Все категории</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat }}" {% if category == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-navy flex-grow-1"><i class="bi bi-funnel me-1"></i>Применить</button>
+                <a href="{{ url_for('courses') }}" class="btn btn-outline-secondary" title="Сбросить фильтры"><i class="bi bi-x-lg"></i></a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Сетка карточек курсов -->
+<div class="row g-4">
+    {% for c in courses %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card course-card h-100 d-flex flex-column">
+            <div class="card-body d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+                    <span class="cipher-chip">{{ c.code }}</span>
+                    {% if c.access_tier == 'executive' %}
+                    <span class="badge-drm"><i class="bi bi-gem"></i>Executive</span>
+                    {% else %}
+                    <span class="badge bg-light text-navy border">Standard</span>
+                    {% endif %}
+                </div>
+                <h2 class="h5 fw-bold text-navy mb-1">{{ c.title }}</h2>
+                <div class="small text-muted mb-2">
+                    <i class="bi bi-tag me-1"></i>{{ c.category }}
+                    {% if c.instructor %}
+                    &bull; <i class="bi bi-person me-1"></i>{{ c.instructor.full_name }}
+                    {% endif %}
+                </div>
+                <p class="small text-secondary flex-grow-1 mb-3">{{ c.description or 'Описание программы уточняется.' }}</p>
+
+                <div class="d-flex justify-content-between align-items-center border-top pt-2 mb-3 small">
+                    <span class="text-muted"><i class="bi bi-clock me-1"></i>{{ c.duration_hours }} ак. ч</span>
+                    <span class="fw-bold fs-6 text-navy">{{ '{:,.0f}'.format(c.tuition_fee).replace(',', ' ') }} ₽</span>
+                </div>
+
+                {% if current_user.is_authenticated %}
+                    {% if c.id in enrolled_course_ids %}
+                    <div class="d-flex justify-content-between align-items-center gap-2">
+                        <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 flex-grow-1 text-center">
+                            <i class="bi bi-check-circle-fill me-1"></i>Вы зачислены
+                        </span>
+                        <a href="{{ url_for('lectures') }}" class="btn btn-outline-navy btn-sm">К лекциям</a>
+                    </div>
+                    {% elif c.access_tier == 'executive' and current_user.role == 'client' %}
+                    <div class="d-grid gap-1">
+                        <span class="badge-drm justify-content-center py-2">
+                            <i class="bi bi-lock-fill"></i>Executive — требуется согласование
+                        </span>
+                        <form method="post" action="{{ url_for('enroll_course', course_id=c.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-outline-navy btn-sm w-100">Запросить / зачислиться</button>
+                        </form>
+                    </div>
+                    {% else %}
+                    <form method="post" action="{{ url_for('enroll_course', course_id=c.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-navy w-100">
+                            <i class="bi bi-plus-circle me-1"></i>Зачислиться на программу
+                        </button>
+                    </form>
+                    {% endif %}
+                {% else %}
+                <a href="{{ url_for('login') }}" class="btn btn-outline-navy w-100">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Войти для зачисления
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+        <div class="card p-5 text-center text-muted">
+            <i class="bi bi-search fs-1 mb-2 opacity-50"></i>
+            <p class="mb-2">По заданному запросу программы не найдены.</p>
+            <a href="{{ url_for('courses') }}" class="btn btn-outline-navy btn-sm">Показать все программы</a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

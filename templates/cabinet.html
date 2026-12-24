@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+{% block title %}Личный кабинет — BizSchoolPro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h1 class="h3 fw-bold text-navy mb-0"><i class="bi bi-speedometer2 text-gold me-2"></i>Личный кабинет</h1>
+        <p class="text-muted small mb-0">
+            {{ current_user.full_name }} &bull; код слушателя <code>{{ current_user.student_code }}</code>
+        </p>
+    </div>
+    <span class="badge badge-role-{{ current_user.role }} px-3 py-2 fs-6">{{ current_user.role_label }}</span>
+</div>
+
+<!-- 4 KPI-карточки -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card h-100 p-3">
+            <div class="stat-label">Активные курсы</div>
+            <div class="stat-value">{{ enrollments|length }}</div>
+            <div class="small text-muted">Действующие зачисления</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card h-100 p-3">
+            <div class="stat-label">Средний прогресс</div>
+            <div class="stat-value">{{ avg_progress|round(0)|int }}%</div>
+            <div class="bs-bar-track mt-1" style="height: 8px;">
+                <div class="bs-bar-fill" style="width: {{ avg_progress|round(1) }}%;"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card h-100 p-3">
+            <div class="stat-label">Сданные кейсы</div>
+            <div class="stat-value">{{ recent_submissions|length }}</div>
+            <div class="small text-muted">Подписаны HMAC-SHA256</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card h-100 p-3">
+            <div class="stat-label">Активные сессии</div>
+            <div class="stat-value">{{ active_sessions_count }}</div>
+            <div class="small text-muted">В таблице user_sessions</div>
+        </div>
+    </div>
+</div>
+
+<!-- Блок активного JWT-токена -->
+<div class="card shadow-sm mb-4 border-warning">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><i class="bi bi-key-fill text-gold me-2"></i>Активный токен доступа JWT (HS256)</span>
+        <form method="post" action="{{ url_for('reissue_jwt') }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-gold btn-sm">
+                <i class="bi bi-arrow-repeat me-1"></i>Перевыпустить JWT
+            </button>
+        </form>
+    </div>
+    <div class="card-body">
+        <div class="row g-3 align-items-center">
+            <div class="col-lg-5 small">
+                <div class="mb-1"><strong>JWT jti:</strong> <code id="jwt-jti-val">{{ jwt_jti or '—' }}</code></div>
+                <div>
+                    <strong>Срок действия (UTC):</strong>
+                    {% if jwt_expires_at %}
+                    {{ jwt_expires_at.strftime('%d.%m.%Y %H:%M:%S') }}
+                    {% else %}
+                    —
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <label class="form-label small fw-semibold text-navy mb-1">Bearer-токен для проверки в Postman / curl</label>
+                <div class="input-group input-group-sm">
+                    <code class="form-control bg-light text-truncate" id="jwt-token-preview" data-full-token="{{ jwt_token or '' }}">{{ (jwt_token[:36] ~ '…' ~ jwt_token[-16:]) if jwt_token and jwt_token|length > 60 else (jwt_token or 'Токен не выпущен') }}</code>
+                    <button type="button" class="btn btn-outline-navy" id="copy-jwt-btn" {% if not jwt_token %}disabled{% endif %}>
+                        <i class="bi bi-clipboard me-1"></i>Копировать
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Зачисленные курсы с прогресс-барами -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-mortarboard text-gold me-2"></i>Мои учебные программы</span>
+        <a href="{{ url_for('courses') }}" class="btn btn-outline-navy btn-sm">Каталог программ</a>
+    </div>
+    <div class="card-body p-0">
+        {% if enrollments %}
+        <div class="table-responsive">
+            <table class="table table-executive align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Код</th>
+                        <th>Программа</th>
+                        <th>Уровень</th>
+                        <th>Статус</th>
+                        <th style="width: 220px;">Прогресс</th>
+                        <th class="text-end">Действие</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in enrollments %}
+                    <tr>
+                        <td><span class="cipher-chip">{{ e.course.code }}</span></td>
+                        <td>
+                            <div class="fw-semibold text-navy">{{ e.course.title }}</div>
+                            <div class="small text-muted">{{ e.course.category }} &bull; {{ e.course.duration_hours }} ч</div>
+                        </td>
+                        <td>
+                            {% if e.course.access_tier == 'executive' %}
+                            <span class="badge-drm"><i class="bi bi-gem"></i>Executive</span>
+                            {% else %}
+                            <span class="badge bg-light text-navy border">Standard</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if e.status == 'completed' %}
+                            <span class="badge bg-success">Завершён</span>
+                            {% elif e.status == 'suspended' %}
+                            <span class="badge bg-danger">Приостановлен</span>
+                            {% else %}
+                            <span class="badge bg-primary">Активен</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="progress flex-grow-1" style="height: 10px;" role="progressbar" aria-valuenow="{{ e.progress_pct }}" aria-valuemin="0" aria-valuemax="100">
+                                    <div class="progress-bar" style="width: {{ e.progress_pct }}%; background: linear-gradient(90deg, #0F2544, #C59B27);"></div>
+                                </div>
+                                <span class="small fw-semibold">{{ e.progress_pct }}%</span>
+                            </div>
+                        </td>
+                        <td class="text-end">
+                            <a href="{{ url_for('lectures') }}" class="btn btn-navy btn-sm">Лекции</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-4 text-center text-muted small">
+            Вы пока не зачислены ни на одну программу. <a href="{{ url_for('courses') }}" class="fw-semibold text-navy">Перейти в каталог</a>.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Сданные кейсы и последние события доступа -->
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-journal-check text-gold me-2"></i>Последние решения кейсов</span>
+                <a href="{{ url_for('cases') }}" class="btn btn-outline-navy btn-sm">Все кейсы</a>
+            </div>
+            <div class="card-body p-0">
+                {% if recent_submissions %}
+                <ul class="list-group list-group-flush small">
+                    {% for sub in recent_submissions %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                        <div>
+                            <a href="{{ url_for('case_detail', case_id=sub.case_id) }}" class="fw-semibold text-navy text-decoration-none">
+                                {{ sub.business_case.case_code }}: {{ sub.business_case.title[:40] }}
+                            </a>
+                            <div class="text-muted">{{ sub.submitted_at.strftime('%d.%m.%Y %H:%M') }}</div>
+                        </div>
+                        {% if sub.status == 'reviewed' %}
+                        <span class="badge bg-success">{{ sub.score }} б.</span>
+                        {% elif sub.status == 'revision' %}
+                        <span class="badge bg-warning text-dark">Доработка</span>
+                        {% else %}
+                        <span class="badge bg-info text-dark">Проверка</span>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="p-4 text-center text-muted small">Решения кейсов ещё не отправлялись.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">
+                <i class="bi bi-activity text-gold me-2"></i>Последние обращения к защищённым лекциям
+            </div>
+            <div class="card-body p-0">
+                {% if recent_logs %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0 small">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Время</th>
+                                <th>Лекция</th>
+                                <th>Событие</th>
+                                <th>Watermark</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in recent_logs %}
+                            <tr>
+                                <td class="text-nowrap">{{ log.accessed_at.strftime('%d.%m %H:%M') }}</td>
+                                <td>{{ log.lecture.title[:34] if log.lecture else ('#' ~ log.lecture_id) }}</td>
+                                <td class="text-nowrap">
+                                    {% if log.access_type in ('download_blocked', 'copy_blocked', 'token_rejected') %}
+                                    <span class="badge bg-danger">{{ log.access_type }}</span>
+                                    {% else %}
+                                    <span class="badge bg-light text-navy border">{{ log.access_type }}</span>
+                                    {% endif %}
+                                </td>
+                                <td><code>{{ log.watermark_token[:12] }}</code></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="p-4 text-center text-muted small">Записей обращений к лекциям пока нет.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const btn = document.getElementById("copy-jwt-btn");
+    const preview = document.getElementById("jwt-token-preview");
+    if (!btn || !preview) return;
+    btn.addEventListener("click", function () {
+        const token = preview.getAttribute("data-full-token") || "";
+        if (!token || !navigator.clipboard) return;
+        navigator.clipboard.writeText(token).then(function () {
+            const orig = btn.innerHTML;
+            btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Скопировано';
+            setTimeout(function () { btn.innerHTML = orig; }, 1800);
+        }).catch(function () {});
+    });
+});
+</script>
+{% endblock %}

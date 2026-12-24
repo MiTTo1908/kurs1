@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}{{ biz_case.case_code }}: {{ biz_case.title }} — BizSchoolPro{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0 small">
+            <li class="breadcrumb-item"><a href="{{ url_for('cases') }}" class="text-navy">Бизнес-кейсы</a></li>
+            {% if course %}<li class="breadcrumb-item">{{ course.code }}</li>{% endif %}
+            <li class="breadcrumb-item active" aria-current="page">{{ biz_case.case_code }}</li>
+        </ol>
+    </nav>
+    <a href="{{ url_for('cases') }}" class="btn btn-outline-navy btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Назад к кейсам
+    </a>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="cipher-chip">{{ biz_case.case_code }}</span>
+            <span class="fw-bold text-navy">{{ biz_case.title }}</span>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            {% if biz_case.difficulty == 'executive' %}
+            <span class="badge-drm"><i class="bi bi-gem"></i>Executive</span>
+            {% elif biz_case.difficulty == 'intermediate' %}
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Intermediate</span>
+            {% else %}
+            <span class="badge bg-light text-navy border">Basic</span>
+            {% endif %}
+            {% if my_submission %}
+                {% if hmac_valid %}
+                <span class="badge badge-hmac-ok"><i class="bi bi-patch-check-fill me-1"></i>HMAC решения OK</span>
+                {% else %}
+                <span class="badge badge-hmac-fail"><i class="bi bi-exclamation-octagon-fill me-1"></i>HMAC НАРУШЕНА</span>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row g-3 small text-muted mb-3 pb-3 border-bottom">
+            <div class="col-md-3"><strong>Программа:</strong> {{ course.title if course else '—' }}</div>
+            <div class="col-md-3"><strong>Отрасль:</strong> {{ biz_case.industry }}</div>
+            <div class="col-md-3"><strong>Дедлайн:</strong> {{ biz_case.deadline_date.strftime('%d.%m.%Y') }}</div>
+            <div class="col-md-3"><strong>Макс. балл:</strong> {{ biz_case.max_score }}</div>
+        </div>
+        <h2 class="h6 fw-bold text-navy mb-2"><i class="bi bi-file-lock2 text-gold me-1"></i>Задание кейса (расшифровано Fernet)</h2>
+        <div class="p-3 bg-light border rounded" style="white-space: pre-line;">{{ biz_case.case_brief }}</div>
+    </div>
+</div>
+
+{% if not is_staff %}
+    {% if my_submission %}
+    <div class="card shadow-sm mb-4">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span><i class="bi bi-check2-circle text-gold me-2"></i>Ваше отправленное решение</span>
+            <div>
+                {% if my_submission.status == 'reviewed' %}
+                <span class="badge bg-success">Оценено: {{ my_submission.score }} / {{ biz_case.max_score }}</span>
+                {% elif my_submission.status == 'revision' %}
+                <span class="badge bg-warning text-dark">Требуется доработка</span>
+                {% else %}
+                <span class="badge bg-info text-dark">На проверке</span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="small text-muted mb-2">
+                Отправлено: {{ my_submission.submitted_at.strftime('%d.%m.%Y %H:%M') }}
+                &bull; HMAC-SHA256: <code>{{ my_submission.hmac_signature[:20] }}…</code>
+            </div>
+            <div class="p-3 bg-light border rounded mb-3" style="white-space: pre-line;">{{ my_submission.solution_text }}</div>
+            {% if my_submission.instructor_feedback %}
+            <div class="alert alert-light border border-warning mb-0">
+                <div class="fw-bold text-navy small mb-1"><i class="bi bi-chat-square-text text-gold me-1"></i>Комментарий преподавателя:</div>
+                <div class="small">{{ my_submission.instructor_feedback }}</div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if has_access %}
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <i class="bi bi-send-fill text-gold me-2"></i>
+            {% if my_submission %}Обновить решение кейса{% else %}Отправить решение кейса{% endif %}
+        </div>
+        <div class="card-body">
+            <form method="post" novalidate>
+                {{ form.hidden_tag() }}
+                <div class="mb-3">
+                    {{ form.solution_text.label(class="form-label fw-semibold text-navy") }}
+                    {{ form.solution_text(class="form-control" + (" is-invalid" if form.solution_text.errors else ""), rows=7, placeholder="Опишите стратегический анализ, финансовую модель, риски и план реализации…") }}
+                    {% for error in form.solution_text.errors %}
+                    <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                    <div class="form-text">Текст решения шифруется Fernet перед сохранением в PostgreSQL и подписывается имитовставкой HMAC-SHA256.</div>
+                </div>
+                <button type="submit" class="btn btn-navy">
+                    <i class="bi bi-shield-lock me-1"></i>Подписать и отправить решение
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+{% else %}
+<!-- Режим преподавателя / администратора / директора -->
+<div class="card shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-list-check text-gold me-2"></i>Сданные решения слушателей</span>
+        <span class="badge bg-light text-navy border">Всего: {{ all_submissions|length }}</span>
+    </div>
+    <div class="card-body p-0">
+        {% if all_submissions %}
+        <div class="table-responsive">
+            <table class="table table-executive align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Слушатель</th>
+                        <th>Дата сдачи</th>
+                        <th>Статус / балл</th>
+                        <th>HMAC</th>
+                        <th class="text-end">Оценивание</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sub in all_submissions %}
+                    <tr>
+                        <td>
+                            <div class="fw-semibold text-navy">{{ sub.student.full_name }}</div>
+                            <div class="small text-muted"><code>{{ sub.student.username }}</code> &bull; {{ sub.student.student_code }}</div>
+                        </td>
+                        <td class="small text-nowrap">{{ sub.submitted_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                        <td class="text-nowrap">
+                            {% if sub.status == 'reviewed' %}
+                            <span class="badge bg-success">Оценено: {{ sub.score }}/{{ biz_case.max_score }}</span>
+                            {% elif sub.status == 'revision' %}
+                            <span class="badge bg-warning text-dark">Доработка</span>
+                            {% else %}
+                            <span class="badge bg-info text-dark">На проверке</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if sub.verify_integrity() %}
+                            <span class="badge badge-hmac-ok">OK</span>
+                            {% else %}
+                            <span class="badge badge-hmac-fail">FAIL</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-outline-navy btn-sm" data-bs-toggle="collapse" data-bs-target="#reviewBox{{ sub.id }}">
+                                <i class="bi bi-pencil-square me-1"></i>Проверить
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="collapse" id="reviewBox{{ sub.id }}">
+                        <td colspan="5" class="bg-light p-3">
+                            <div class="mb-3">
+                                <div class="small fw-bold text-navy mb-1">Решение слушателя (расшифровано):</div>
+                                <div class="p-3 bg-white border rounded small" style="white-space: pre-line;">{{ sub.solution_text }}</div>
+                            </div>
+                            <form method="post" action="{{ url_for('review_submission', sub_id=sub.id) }}" class="row g-2 align-items-end">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <div class="col-md-2">
+                                    <label class="form-label small fw-semibold mb-1">Балл (0–{{ biz_case.max_score }})</label>
+                                    <input type="number" name="score" min="0" max="{{ biz_case.max_score }}" value="{{ sub.score if sub.score is not none else '' }}" class="form-control form-control-sm" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold mb-1">Статус</label>
+                                    <select name="status" class="form-select form-select-sm">
+                                        <option value="reviewed" {% if sub.status == 'reviewed' %}selected{% endif %}>Оценено (reviewed)</option>
+                                        <option value="revision" {% if sub.status == 'revision' %}selected{% endif %}>На доработку (revision)</option>
+                                        <option value="submitted" {% if sub.status == 'submitted' %}selected{% endif %}>На проверке (submitted)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label small fw-semibold mb-1">Комментарий преподавателя</label>
+                                    <input type="text" name="instructor_feedback" value="{{ sub.instructor_feedback or '' }}" class="form-control form-control-sm" placeholder="Краткая обратная связь по кейсу">
+                                </div>
+                                <div class="col-md-2 d-grid">
+                                    <button type="submit" class="btn btn-navy btn-sm">Сохранить</button>
+                                </div>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-4 text-center text-muted small">Слушатели ещё не отправили решения по этому кейсу.</div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

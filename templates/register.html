@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Регистрация слушателя — BizSchoolPro{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header py-3 text-center">
+                <h1 class="h4 mb-1 text-navy"><i class="bi bi-person-plus-fill text-gold me-2"></i>Регистрация слушателя MBA</h1>
+                <small class="text-muted">Строгая серверная валидация полей и защита паролей PBKDF2-HMAC-SHA256</small>
+            </div>
+            <div class="card-body p-4">
+                <form method="post" novalidate>
+                    {{ form.hidden_tag() }}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            {{ form.username.label(class="form-label fw-semibold text-navy") }}
+                            {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else ""), placeholder="mba_ivanov") }}
+                            {% for error in form.username.errors %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.email.label(class="form-label fw-semibold text-navy") }}
+                            {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), placeholder="ivanov@company.ru") }}
+                            {% for error in form.email.errors %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="col-12">
+                            {{ form.full_name.label(class="form-label fw-semibold text-navy") }}
+                            {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else ""), placeholder="Иванов Сергей Петрович") }}
+                            {% for error in form.full_name.errors %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.phone.label(class="form-label fw-semibold text-navy") }}
+                            {{ form.phone(class="form-control" + (" is-invalid" if form.phone.errors else ""), placeholder="+7 (999) 123-45-67") }}
+                            {% for error in form.phone.errors %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                            <div class="form-text">Шифруется в БД (Fernet AES-128-CBC + HMAC).</div>
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.company_name.label(class="form-label fw-semibold text-navy") }}
+                            {{ form.company_name(class="form-control" + (" is-invalid" if form.company_name.errors else ""), placeholder="ООО «Стратегия Групп»") }}
+                            {% for error in form.company_name.errors %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.password.label(class="form-label fw-semibold text-navy") }}
+                            {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), placeholder="Не менее 8 символов", autocomplete="new-password") }}
+                            {% for error in form.password.errors %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.confirm_password.label(class="form-label fw-semibold text-navy") }}
+                            {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else ""), placeholder="Повторите пароль", autocomplete="new-password") }}
+                            {% for error in form.confirm_password.errors %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="alert alert-light border mt-3 small">
+                        <i class="bi bi-shield-lock text-gold me-1"></i>
+                        Требования к паролю: минимум 8 символов, заглавная и строчная буквы, цифра и спецсимвол. Всем новым пользователям автоматически назначается роль <code>client</code> (Студент MBA) и код <code>BS-2026-XXXX</code>.
+                    </div>
+
+                    <div class="d-grid mt-3">
+                        {{ form.submit(class="btn btn-gold btn-lg") }}
+                    </div>
+                </form>
+
+                <div class="text-center small mt-3">
+                    Уже есть учётная запись? <a href="{{ url_for('login') }}" class="fw-semibold text-navy">Войти</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
