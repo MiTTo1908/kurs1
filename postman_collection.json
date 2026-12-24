@@ -1,0 +1,414 @@
+{
+  "info": {
+    "name": "BizSchoolPro (Бизнес-школа Executive MBA) — Проверка ИБ (13 сценариев)",
+    "description": "Коллекция Postman v2.1.0 для ручной проверки заголовков безопасности, CSRF, RFC 7519 HS256 JWT-авторизации, DRM-защиты коммерческих лекций, Anti-IDOR, блокировки скачивания, отклонения поддельного alg:none JWT и отзыва по jti в ИС «BizSchoolPro» (2026). Примечание: при необходимости обновите переменную closed_lecture_id на ID лекции закрытого курса #3.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://127.0.0.1:5000"
+    },
+    {
+      "key": "login_id",
+      "value": "student1@bizschool.ru"
+    },
+    {
+      "key": "password",
+      "value": "Student#2026!"
+    },
+    {
+      "key": "jwt_token",
+      "value": ""
+    },
+    {
+      "key": "csrf",
+      "value": ""
+    },
+    {
+      "key": "open_lecture_id",
+      "value": "1"
+    },
+    {
+      "key": "closed_lecture_id",
+      "value": "9",
+      "description": "ID лекции закрытого курса #3 для проверки Anti-IDOR (при необходимости обновите вручную)"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 GET / — Заголовки безопасности (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Главная страница доступна (200)', () => pm.response.to.have.status(200));",
+              "pm.test('Есть Content-Security-Policy', () => pm.response.to.have.header('Content-Security-Policy'));",
+              "pm.test('X-Content-Type-Options: nosniff', () => pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'));",
+              "pm.test('X-Frame-Options: SAMEORIGIN', () => pm.expect(pm.response.headers.get('X-Frame-Options')).to.eql('SAMEORIGIN'));",
+              "pm.test('Есть Referrer-Policy', () => pm.response.to.have.header('Referrer-Policy'));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "02 GET /api/courses — Публичный каталог программ (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/courses"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Каталог программ доступен (200)', () => pm.response.to.have.status(200));",
+              "pm.test('Ответ является корректным JSON', () => pm.response.to.be.json);"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "03 GET /admin без входа — Закрытость админ-панели (302)",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/admin"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Неавторизованный пользователь перенаправлен (302)', () => pm.response.to.have.status(302));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "04 POST /login без CSRF — Отклонение запроса (400)",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/login",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "login_id",
+              "value": "{{login_id}}"
+            },
+            {
+              "key": "password",
+              "value": "{{password}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Запрос без CSRF-токена отклонён (400)', () => pm.response.to.have.status(400));",
+              "pm.test('Ответ содержит упоминание CSRF', () => pm.expect(pm.response.text()).to.include('CSRF'));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "05 POST /api/auth/token — Получение JWT HS256 (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login_id\": \"{{login_id}}\",\n  \"password\": \"{{password}}\"\n}"
+        },
+        "url": "{{base}}/api/auth/token"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('JWT успешно выдан (200)', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "const token = data.access_token || data.token || '';",
+              "pm.test('Токен присутствует в ответе', () => pm.expect(token).to.be.a('string').and.not.empty);",
+              "pm.test('JWT состоит из 3 частей', () => pm.expect(token.split('.')).to.have.lengthOf(3));",
+              "if (token) {",
+              "    pm.collectionVariables.set('jwt_token', token);",
+              "    const rawHeader = token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');",
+              "    const padded = rawHeader.padEnd(rawHeader.length + (4 - rawHeader.length % 4) % 4, '=');",
+              "    const header = JSON.parse(atob(padded));",
+              "    pm.test('Алгоритм подписи JWT — HS256', () => pm.expect(header.alg).to.eql('HS256'));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "06 GET /api/auth/me — Проверка Bearer JWT (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jwt_token}}"
+          }
+        ],
+        "url": "{{base}}/api/auth/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Действующий Bearer JWT принят (200)', () => pm.response.to.have.status(200));",
+              "pm.test('Ответ в формате JSON', () => pm.response.to.be.json);"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "07 GET /api/lectures/{{open_lecture_id}}/stream — Потоковая лекция с DRM (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jwt_token}}"
+          }
+        ],
+        "url": "{{base}}/api/lectures/{{open_lecture_id}}/stream"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Потоковая лекция доступна зачисленному слушателю (200)', () => pm.response.to.have.status(200));",
+              "pm.test('Есть заголовок X-Content-Protection', () => pm.response.to.have.header('X-Content-Protection'));",
+              "pm.test('Cache-Control запрещает кеширование (no-store)', () => {",
+              "    const cc = (pm.response.headers.get('Cache-Control') || '').toLowerCase();",
+              "    pm.expect(cc).to.include('no-store');",
+              "});",
+              "pm.test('В теле ответа присутствует watermark_token', () => {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.have.property('watermark_token');",
+              "    pm.expect(body.watermark_token).to.be.a('string').and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "08 GET /api/lectures/{{closed_lecture_id}}/stream — Anti-IDOR защита курса (403)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jwt_token}}"
+          }
+        ],
+        "url": "{{base}}/api/lectures/{{closed_lecture_id}}/stream",
+        "description": "Проверка Anti-IDOR: обращение слушателя к лекции закрытого курса #3. При необходимости обновите переменную closed_lecture_id."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Доступ к лекции чужого/закрытого курса запрещён (403)', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "09 GET /lectures/{{open_lecture_id}}/download — Блокировка скачивания (403)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jwt_token}}"
+          }
+        ],
+        "url": "{{base}}/lectures/{{open_lecture_id}}/download"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Прямое скачивание коммерческой лекции заблокировано (403)', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "10 GET /api/lectures/{{open_lecture_id}}/stream — Поддельный JWT alg:none (401)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiIxIiwicm9sZSI6Im93bmVyIiwianRpIjoiZm9yZ2VkLW5vbmUtMDEiLCJleHAiOjE4OTM0NTYwMDB9."
+          }
+        ],
+        "url": "{{base}}/api/lectures/{{open_lecture_id}}/stream"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Поддельный JWT с alg:none отклонён (401)', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "11 GET /api/student/cabinet — Личный кабинет по JWT (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jwt_token}}"
+          }
+        ],
+        "url": "{{base}}/api/student/cabinet"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Личный кабинет слушателя доступен по JWT (200)', () => pm.response.to.have.status(200));",
+              "pm.test('Ответ в формате JSON', () => pm.response.to.be.json);"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "12 POST /api/auth/revoke — Отзыв JWT-токена (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jwt_token}}"
+          }
+        ],
+        "url": "{{base}}/api/auth/revoke"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('JWT-токен успешно отозван по jti (200)', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "13 GET /api/auth/me — Повтор с отозванным JWT (401)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jwt_token}}"
+          }
+        ],
+        "url": "{{base}}/api/auth/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Отозванный JWT отклонён сервером (401)', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    }
+  ]
+}
